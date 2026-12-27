@@ -1,0 +1,34 @@
+name: Build ESP8266 Bin
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v1
+
+      - name: Add ESP8266 board manager URL & install core
+        run: |
+          arduino-cli config init
+          arduino-cli config set board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp8266:esp8266
+
+      - name: Compile sketch to BIN
+        run: |
+          mkdir -p build_out
+          arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --output-dir build_out .
+
+      - name: Upload BIN artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp8266-firmware-bin
+          path: build_out/*.bin
