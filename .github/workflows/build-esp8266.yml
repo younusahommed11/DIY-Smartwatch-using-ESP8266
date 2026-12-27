@@ -26,8 +26,16 @@ jobs:
 
       - name: Compile sketch to BIN
         run: |
-          mkdir -p build_out
-          arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --output-dir build_out .
+          mkdir -p build_out sketch_tmp
+          INO_FILE=$(find . -maxdepth 3 -name "*.ino" | head -n 1)
+          echo "Found sketch: $INO_FILE"
+          test -n "$INO_FILE"
+          SRC_DIR=$(dirname "$INO_FILE")
+          BASE_NAME=$(basename "$INO_FILE" .ino)
+          cp -r "$SRC_DIR"/* "sketch_tmp/" || true
+          mkdir -p "sketch_tmp/${BASE_NAME}"
+          cp "$INO_FILE" "sketch_tmp/${BASE_NAME}/${BASE_NAME}.ino"
+          arduino-cli compile --fqbn esp8266:esp8266:nodemcuv2 --output-dir build_out "sketch_tmp/${BASE_NAME}"
 
       - name: Upload BIN artifact
         uses: actions/upload-artifact@v4
